@@ -18,9 +18,9 @@ const pool = new Pool({
 
 // Configurações
 app.use(express.urlencoded({ extended: true }));
-app.use (session({ secret: "pizzaria2025", resave: false, saveUninitialized: true }));
-app.set("View engine" , "ejs");
-app.set("views" , path.join(__dirname, "views"));
+app.use(session({ secret: "pizzaria2025", resave: false, saveUninitialized: true }));
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
 
 // Verifica se o usuário está logado e redireciona ele para a página correta
 function protect(req, res, next) {
@@ -51,16 +51,16 @@ app.get("/logout", (req, res) => {
 });
 
 // Dashboard (página protegida)
-app.get("/dashboard", protect, async (req, res) => { // protect = está logado?
+app.get("/dashboard", protect, async (req, res) => {
     const busca  = req.query.busca || "";
     const query = busca ? "SELECT * FROM pizzas WHERE nome ILIKE $1 ORDER BY nome" : "SELECT * FROM pizzas ORDER BY nome";
     const pizzas = await pool.query(query, busca ? [`%${busca}%`] : []);
     const vendas = await pool.query(`
-        SELECT v.id u.nome AS usuario, l.nome AS pizza, v.quantidade,
-                    TO_CHAR(v.data_venda, 'DD/MMM HH24:MI') AS data
+        SELECT v.id, u.nome AS usuario, l.nome AS pizza, v.quantidade,
+                    TO_CHAR(v.data_venda, 'DD/MM HH24:MI') AS data
         FROM vendas v
-        JOIN usuarios u ON u.id = v.usuario.id
-        JOIN pizzas l ON l.id = v.pizza.id
+        JOIN usuarios u ON u.id = v.usuario_id
+        JOIN pizzas l ON l.id = v.pizza_id
         ORDER BY v.data_venda DESC LIMIT 5
         `);
     res.render("dashboard", { usuario: req.session.usuario, pizzas: pizzas.rows, vendas: vendas.rows, busca });
